@@ -2,6 +2,10 @@
  'use strict';
  const root='https://audesc-events-api-testes.onrender.com',memory=new Map(),pending=new Map();
  const $=id=>document.getElementById(id);
+ const fragment=new URLSearchParams(location.hash.slice(1)),validacao=fragment.get('validacao');
+ // Remove the credential from the address bar before loading preview content.
+ if(validacao){fragment.delete('validacao');history.replaceState(null,'',location.pathname+location.search+'#'+fragment.toString());}
+ const exchanges=new Map();
  function key(tipo,token){return 'audire-revisao-sessao:'+tipo+':'+token.split('.')[0];}
  function get(k){try{return sessionStorage.getItem(k)||memory.get(k)||'';}catch{return memory.get(k)||'';}}
  function set(k,v){memory.set(k,v);try{if(v)sessionStorage.setItem(k,v);else sessionStorage.removeItem(k);}catch{}}
@@ -18,6 +22,15 @@
    $('audireEmailVerificacao').focus();
   });pending.set(k,promise);return promise;
  }
- async function api(path,opt={},config){try{return await raw(path,opt,config);}catch(e){if(e.status!==401)throw e;set(key(config.tipo,config.token),'');await verificar(config);return raw(path,opt,config);}}
+ async function validarLink(config){
+  if(!validacao)return;
+  const k=key(config.tipo,config.token);
+  if(!exchanges.has(k))exchanges.set(k,(async()=>{
+   try{const j=await raw('/audire/public/'+(config.tipo==='repositorio'?'previa-repositorio':'previa')+'/acesso/link',{method:'POST',body:JSON.stringify({validacao})},config);set(k,j.sessao);}
+   catch(e){const status=$('status');if(status)status.textContent=e.message;config.avisoLink=e.message;}
+  })());
+  await exchanges.get(k);
+ }
+ async function api(path,opt={},config){await validarLink(config);try{return await raw(path,opt,config);}catch(e){if(e.status!==401)throw e;set(key(config.tipo,config.token),'');await verificar(config);return raw(path,opt,config);}}
  window.AudireRevisaoAcesso={api};
 })();
