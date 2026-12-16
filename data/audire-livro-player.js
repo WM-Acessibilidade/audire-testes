@@ -9,7 +9,7 @@
   const chave='audire_livro_v1:'+r.repositorio_id+':'+r.id,versao=core.assinatura(r.roteiro_texto);
   let indice=0,rate=1,voz=r.leitura_livro.voz||'faber',marcadores=[],worker=null,serial=0,geracao=0,querTocar=false,emPreparacao=false,atualUrl='',fila=Promise.resolve(),falhaStorage=false,ultimoSalvo=-1,destruido=false;
   const cache=new Map(),duracoes=new Map(),pendentes=new Map();let retomada=null,capituloExibido=-1;
-  function dizer(t){$('Status').textContent=t;}
+  function dizer(t){$('Status').setAttribute('role','status');$('Status').setAttribute('aria-live','polite');$('Status').textContent=t;}
   try{const preferencia=localStorage.getItem('audire_livro_voz');if(vozes[preferencia])voz=preferencia;const s=JSON.parse(localStorage.getItem(chave)||'null');if(s){if(s.versao===versao){indice=Math.max(0,Math.min(livro.frases.length-1,Number(s.indice)||0));marcadores=Array.isArray(s.marcadores)?s.marcadores.filter(m=>Number.isInteger(m.indice)&&m.indice>=0&&m.indice<livro.frases.length).slice(0,100):[];retomada=indice;}else dizer('O texto do livro mudou. A leitura começa no início e os marcadores anteriores foram descartados.');rate=Math.max(.5,Math.min(2,Number(s.rate)||1));if(vozes[s.voz])voz=s.voz;}}catch{falhaStorage=true;}
   function salvar(){try{localStorage.setItem(chave,JSON.stringify({versao,indice,rate,voz,marcadores}));ultimoSalvo=indice;}catch{if(!falhaStorage)dizer('Não foi possível salvar a posição neste navegador.');falhaStorage=true;}}
   function atualizar(){
@@ -35,12 +35,17 @@
    const promessa=fila.catch(()=>{}).then(()=>{if(destruido)throw new Error('Leitura encerrada.');if(v!==voz)throw new Error('Voz alterada.');iniciarWorker();return new Promise((resolve,reject)=>{const id=++serial;const timer=setTimeout(()=>{pendentes.delete(id);reject(new Error('A preparação da voz demorou demais. Tente novamente.'));worker?.terminate();worker=null;},180000);pendentes.set(id,{resolve,reject,timer});worker.postMessage({id,texto:livro.frases[i].texto,voz:v.startsWith('p')?v:'pt_BR-'+v+'-'+(v==='edresson'?'low':'medium')});});}).then(buffer=>{const view=new DataView(buffer);let pos=12,sampleRate=22050,bytesPorAmostra=2,dados=0;while(pos+8<=view.byteLength){const tag=String.fromCharCode(...new Uint8Array(buffer,pos,4)),n=view.getUint32(pos+4,true);if(tag==='fmt '){sampleRate=view.getUint32(pos+12,true);bytesPorAmostra=view.getUint16(pos+22,true)/8*view.getUint16(pos+10,true);}if(tag==='data'){dados=n;break;}pos+=8+n+(n%2);}duracoes.set(k,dados/(sampleRate*bytesPorAmostra));return new Blob([buffer],{type:'audio/wav'});}).catch(e=>{cache.delete(k);throw e;});
    fila=promessa;cache.set(k,promessa);while(cache.size>6){const primeiro=cache.keys().next().value;if(primeiro===k)break;cache.delete(primeiro);}return promessa;
   }
+  function antecipar(){
+   const limite=voz.startsWith('p')?4:1;
+   for(let j=indice+1;j<Math.min(livro.frases.length,indice+1+limite);j++)sintetizar(j).catch(()=>{});
+  }
+  function silencioso(t){$('Status').removeAttribute('role');$('Status').setAttribute('aria-live','off');$('Status').textContent=t;}
   function parar(){querTocar=false;geracao++;audio.pause();emPreparacao=false;salvar();atualizar();}
-  async function tocar(){
+  async function tocar(automatico=false){
    if(destruido)return;querTocar=true;const turno=++geracao;atualizar();
-   if(audio.src&&audio.dataset.indice===String(indice)&&audio.dataset.voz===voz&&!audio.ended){try{await audio.play();dizer('Leitura retomada.');}catch{parar();dizer('Use Reproduzir para iniciar a leitura.');}return;}
-   emPreparacao=true;dizer('Preparando leitura. Na primeira vez, aguarde o download da voz.');
-   try{const blob=await sintetizar(indice);if(turno!==geracao||!querTocar||destruido)return;if(atualUrl)URL.revokeObjectURL(atualUrl);atualUrl=URL.createObjectURL(blob);audio.src=atualUrl;audio.dataset.indice=indice;audio.dataset.voz=voz;audio.playbackRate=rate;await audio.play();if(turno!==geracao){audio.pause();return;}emPreparacao=false;dizer('Leitura em andamento.');if(indice+1<livro.frases.length)sintetizar(indice+1).catch(()=>{});}catch(e){if(turno!==geracao)return;querTocar=false;emPreparacao=false;atualizar();dizer(e.message);}
+   if(audio.src&&audio.dataset.indice===String(indice)&&audio.dataset.voz===voz&&!audio.ended){try{await audio.play();silencioso('Leitura retomada.');antecipar();}catch{parar();dizer('Use Reproduzir para iniciar a leitura.');}return;}
+   emPreparacao=true;silencioso('Preparando leitura. Na primeira vez, aguarde o download da voz.');
+   try{const blob=await sintetizar(indice);if(!automatico&&voz.startsWith('p')){const fim=Math.min(livro.frases.length,indice+3);for(let j=indice+1;j<fim;j++)await sintetizar(j);} if(turno!==geracao||!querTocar||destruido)return;if(atualUrl)URL.revokeObjectURL(atualUrl);atualUrl=URL.createObjectURL(blob);audio.src=atualUrl;audio.dataset.indice=indice;audio.dataset.voz=voz;audio.playbackRate=rate;await audio.play();if(turno!==geracao){audio.pause();return;}emPreparacao=false;silencioso('Leitura em andamento.');antecipar();}catch(e){if(turno!==geracao)return;querTocar=false;emPreparacao=false;atualizar();dizer(e.message);}
   }
   function ir(i){const seguir=querTocar;parar();indice=Math.max(0,Math.min(livro.frases.length-1,i));audio.removeAttribute('src');audio.load();salvar();atualizar();dizer('Posição: '+livro.frases[indice].texto);if(seguir)tocar();}
   $('Play').onclick=()=>querTocar?parar():tocar();
@@ -54,7 +59,7 @@
   $('Adicionar').onclick=()=>{if(marcadores.length>=100){dizer('Limite de 100 marcadores atingido.');return;}marcadores.push({indice,nome:$('NomeMarcador').value.trim()||livro.capitulos[livro.frases[indice].capitulo].titulo+' — frase '+(indice+1)});$('NomeMarcador').value='';listarMarcadores();salvar();dizer('Marcador adicionado.');};
   $('AbrirMarcador').onclick=()=>{const m=marcadores[Number($('Marcadores').value)];if(m)ir(m.indice);};
   $('ExcluirMarcador').onclick=()=>{marcadores.splice(Number($('Marcadores').value),1);listarMarcadores();salvar();dizer('Marcador excluído.');};
-  audio.onended=()=>{if(!querTocar)return;if(indice+1<livro.frases.length){indice++;salvar();tocar();}else{querTocar=false;salvar();atualizar();dizer('Fim do livro.');}};
+  audio.onended=()=>{if(!querTocar)return;if(indice+1<livro.frases.length){indice++;salvar();tocar(true);}else{querTocar=false;salvar();atualizar();dizer('Fim do livro.');}};
   audio.ontimeupdate=()=>{atualizar();if(ultimoSalvo!==indice)salvar();};
   audio.onerror=()=>{if(audio.getAttribute('src')){parar();dizer('Não foi possível reproduzir este trecho. Use Reproduzir para tentar novamente.');}};
   window.addEventListener('pageshow',()=>{destruido=false;});
