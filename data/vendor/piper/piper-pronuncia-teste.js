@@ -145,7 +145,7 @@ async function writeBlob(url, blob) {
   if (!url.match("https://huggingface.co")) return;
   try {
     const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle("piper", {
+    const dir = await root.getDirectoryHandle("piper-pronuncia-" + revision, {
       create: true
     });
     const path = url.split("/").at(-1);
@@ -160,7 +160,7 @@ async function writeBlob(url, blob) {
 async function removeBlob(url) {
   try {
     const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle("piper");
+    const dir = await root.getDirectoryHandle("piper-pronuncia-" + revision);
     const path = url.split("/").at(-1);
     const file = await dir.getFileHandle(path);
     await file.remove();
@@ -172,7 +172,7 @@ async function readBlob(url) {
   if (!url.match("https://huggingface.co")) return;
   try {
     const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle("piper", {
+    const dir = await root.getDirectoryHandle("piper-pronuncia-" + revision, {
       create: true
     });
     const path = url.split("/").at(-1);
@@ -478,7 +478,7 @@ async function remove(voiceId) {
 }
 async function stored() {
   const root = await navigator.storage.getDirectory();
-  const dir = await root.getDirectoryHandle("piper", {
+  const dir = await root.getDirectoryHandle("piper-pronuncia-" + revision, {
     create: true
   });
   const result = [];
@@ -493,7 +493,7 @@ async function stored() {
 async function flush() {
   try {
     const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle("piper");
+    const dir = await root.getDirectoryHandle("piper-pronuncia-" + revision);
     await dir.remove({ recursive: true });
   } catch (e) {
     console.error(e);
