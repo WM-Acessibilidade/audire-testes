@@ -1,0 +1,17 @@
+{
+  "piper": "1.9.2",
+  "revision": "58a8b9408e89ae616f72cdef2df05ebce43aa58d",
+  "texto": "A memória guarda uma coisa importante. Na minha memória, aquela coisa ficou muito clara. Hoje eu me lembro da história, da família e das pessoas. A ciência ajuda a compreender o mundo. Quatro quadros mostram opções, configurações e informações. Eu vou iniciar, parar, tentar e testar.",
+  "audio_sha256": {
+    "cadu": "b53ccb88badfc3c81b89b442713c2ca380c31437370437f039d237837cdcd4ae",
+    "jeff": "675843f3677546cac03e1a79fffc320773db4ba161f98ede893516a222347e77",
+    "faber": "6754a8a9205c7c48facdcaf7f93d509c3f060c4dcbe453e21edf94b5e3a76089",
+    "edresson": "af110d7479236bd7410fb046467d515bf291714c1d45f10929d59257add3a21b"
+  },
+  "mp3_sha256": {
+    "faber": "5f19d08a386b35f5bd418195037aa1347c2896863d89139ceb6f40f3a4a2444f",
+    "edresson": "542f82ee7273a675339300a090ebd3736a6db61949fa8b5750e4b3e3519d2804",
+    "cadu": "046f21ea75fa24fd0d23a38e401a9f606bbbb3ebc8a6d89944e3ddba99d073af",
+    "jeff": "f75803dae2ccdf38170a2cf9d299e9d2316e6495187a88af8ec087776c0da4d7"
+  }
+}
