@@ -1,0 +1,18 @@
+{
+  "piper": "1.5.0",
+  "revision": "58a8b9408e89ae616f72cdef2df05ebce43aa58d",
+  "texto": "A memória guarda uma coisa importante. Na minha memória, aquela coisa ficou muito clara. Hoje eu me lembro da história, da família e das pessoas. A ciência ajuda a compreender o mundo. Quatro quadros mostram opções, configurações e informações. Eu vou iniciar, parar, tentar e testar.",
+  "audio_sha256": {
+    "cadu": "e4bbbcd27d1dc729554077585f05df1ea6927ca179f04cf70e5e238fa569f00a",
+    "jeff": "910c15378d890f3f6e7279041107b3d5b43954d91c076121e33b467a1c3816d3",
+    "faber": "ad4ee72c095bf4251f89205416fbb69dbdb927ffb8483f755862853474ea1030",
+    "edresson": "c2f0dab4cd382f0c8cf1db04862f028266e8ca4a9421de6ebebb81d614ce072f"
+  },
+  "mp3_sha256": {
+    "faber": "345c05b45a5336212cf33d054d59c606eaf65f92742aaecf535e0a5a4175ac8b",
+    "edresson": "24b944ce6a8755e024c9734b5a07a2388c3275a8a7cc62037aa4212d7b449b74",
+    "cadu": "8dc21312ade78b7a41ddf44c6f5fadfd2a3bd2e3681ef411b6a9b386b81ff440",
+    "jeff": "b2d14bb48ea8b2495e68cb0079cae6d1a18ce7b67ee40a22af4c17ad1b3b91bf"
+  },
+  "delivery_encoding": "MP3 96 kbps; WAV hashes refer to original synthesis outputs"
+}

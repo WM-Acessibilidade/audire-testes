@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comparação com Piper 1.5 — Audire testes</title>
+<style>body{font:1.1rem system-ui;line-height:1.6;max-width:46rem;margin:auto;padding:1rem}select,button,audio{display:block;font:inherit;margin:.7rem 0}select,button{padding:.6rem}audio{width:100%}section{border-top:1px solid;padding:1rem 0}:focus-visible{outline:3px solid #1565c0;outline-offset:3px}</style></head><body><main>
+<h1>Comparar pronúncia com Piper 1.5</h1>
+<p>Selecione uma voz e compare as três combinações com o mesmo texto. A terceira amostra já foi gerada com o motor oficial Piper 1.5.0 e as configurações do modelo. As duas primeiras usam o processamento atual do navegador.</p>
+<label for="voz">Voz</label><select id="voz"><option value="faber">Faber</option><option value="cadu">Cadu</option><option value="jeff">Jeff</option><option value="edresson">Edresson</option></select>
+<h2>Texto comum às três amostras</h2><p id="texto">A memória guarda uma coisa importante. Na minha memória, aquela coisa ficou muito clara. Hoje eu me lembro da história, da família e das pessoas. A ciência ajuda a compreender o mundo. Quatro quadros mostram opções, configurações e informações. Eu vou iniciar, parar, tentar e testar.</p>
+<p>O texto é fixo nesta comparação. Preparar as amostras no navegador pode exigir baixar o modelo da voz. A amostra do Piper 1.5 exige apenas baixar o áudio. Nenhum áudio toca automaticamente.</p>
+<section><h2>1. Modelo anterior e processamento do navegador</h2><button type="button" id="gerar-anterior">Preparar modelo anterior</button><audio id="audio-anterior" controls preload="none" aria-label="Modelo anterior com processamento do navegador"></audio></section>
+<section><h2>2. Modelo atual e processamento do navegador</h2><button type="button" id="gerar-atual">Preparar modelo atual no navegador</button><audio id="audio-atual" controls preload="none" aria-label="Modelo atual com processamento do navegador"></audio></section>
+<section><h2>3. Modelo atual e motor oficial Piper 1.5</h2><audio id="audio-oficial" controls preload="none" aria-label="Modelo atual com motor oficial Piper 1.5"></audio>
+<p>Amostra previamente gerada fora do navegador, sem ajustes manuais de pronúncia. Esta comparação avalia a fala; não mede desempenho do Piper 1.5 no iPhone.</p></section>
+<button type="button" id="cancelar" disabled>Cancelar preparação</button><p id="status" aria-live="off">Selecione a voz e use os controles de áudio.</p><p id="erro" role="alert"></p>
+<details><summary>Dados da comparação</summary><p>Motor oficial: Piper 1.5.0. Modelos atuais fixados na revisão 58a8b9408e89ae616f72cdef2df05ebce43aa58d; anteriores na revisão 375a0fe641dea077c2a47b4e9a056d6da521eed3. Os arquivos ONNX e suas configurações vêm da mesma revisão.</p><p>O motor oficial relatou ausência do fonema de nasalização no mapa da Edresson. Essa voz deve ser avaliada separadamente; a atualização do motor pode não resolver sua pronúncia.</p><a href="data/comparacao-piper15/manifesto.json">Registro das amostras</a></details>
+<p><a href="teste-pronuncia.html">Comparação anterior com texto editável</a></p>
+</main><script type="module">
+const $=id=>document.getElementById(id);let worker=null,timer=null,turno=0;const urls=new Map();
+function parar(){clearTimeout(timer);timer=null;turno++;worker?.terminate();worker=null;for(const m of ['anterior','atual'])$('gerar-'+m).disabled=false;$('cancelar').disabled=true;}
+function pausar(){document.querySelectorAll('audio').forEach(a=>a.pause());}
+function mudarVoz(){parar();pausar();for(const m of ['anterior','atual']){const a=$('audio-'+m);a.removeAttribute('src');a.load();}for(const u of urls.values())URL.revokeObjectURL(u);urls.clear();$('audio-oficial').src='./data/comparacao-piper15/'+$('voz').value+'.mp3';$('audio-oficial').load();$('erro').textContent='';$('status').textContent='Voz selecionada: '+$('voz').selectedOptions[0].text+'. A amostra do Piper 1.5 está disponível nos controles de áudio.';}
+$('voz').onchange=mudarVoz;
+$('cancelar').onclick=()=>{parar();$('status').textContent='Preparação cancelada.';};
+for(const modelo of ['anterior','atual'])$('gerar-'+modelo).onclick=()=>{
+ parar();pausar();$('erro').textContent='';const atual=turno;for(const m of ['anterior','atual'])$('gerar-'+m).disabled=true;$('cancelar').disabled=false;$('status').textContent='Preparando '+modelo+'. Aguarde o download da voz, se necessário.';
+ worker=new Worker('./data/comparacao-piper15-worker.js?v=1&modelo='+modelo,{type:'module'});
+ worker.onmessage=({data})=>{if(atual!==turno)return;if(data.etapa){$('status').textContent=data.etapa;return;}if(data.erro){$('erro').textContent=data.erro;parar();return;}if(urls.has(modelo))URL.revokeObjectURL(urls.get(modelo));const u=URL.createObjectURL(new Blob([data.buffer],{type:'audio/wav'}));urls.set(modelo,u);$('audio-'+modelo).src=u;$('status').textContent='Modelo '+modelo+' preparado. Use Reproduzir nos respectivos controles de áudio.';parar();};
+ worker.onerror=()=>{if(atual!==turno)return;$('erro').textContent='Não foi possível preparar a amostra no navegador.';parar();};timer=setTimeout(()=>{if(atual!==turno)return;parar();$('erro').textContent='A preparação excedeu três minutos. Tente novamente.';},180000);
+ worker.postMessage({voz:$('voz').value,texto:$('texto').textContent});
+};
+document.querySelectorAll('audio').forEach(a=>a.addEventListener('play',()=>document.querySelectorAll('audio').forEach(b=>{if(b!==a)b.pause();})));
+window.addEventListener('pagehide',()=>{parar();pausar();for(const u of urls.values())URL.revokeObjectURL(u);});mudarVoz();
+</script></body></html>
