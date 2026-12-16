@@ -10,7 +10,8 @@ var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot
 var __privateSet = (obj, member, value, setter) => (__accessCheck(obj, member, "write to private field"), setter ? setter.call(obj, value) : member.set(obj, value), value);
 var __privateMethod = (obj, member, method) => (__accessCheck(obj, member, "access private method"), method);
 var _createPiperPhonemize, _modelConfig, _ort, _ortSession, _progressCallback, _wasmPaths, _logger, _TtsSession_instances, predictChunk_fn;
-const HF_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main";
+const revision = "375a0fe641dea077c2a47b4e9a056d6da521eed3";
+const HF_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/" + revision;
 const ONNX_BASE = "https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/";
 const WASM_BASE = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
 const PATH_MAP = {
@@ -144,7 +145,7 @@ async function writeBlob(url, blob) {
   if (!url.match("https://huggingface.co")) return;
   try {
     const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle("piper", {
+    const dir = await root.getDirectoryHandle("piper-pronuncia-" + revision, {
       create: true
     });
     const path = url.split("/").at(-1);
@@ -159,7 +160,7 @@ async function writeBlob(url, blob) {
 async function removeBlob(url) {
   try {
     const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle("piper");
+    const dir = await root.getDirectoryHandle("piper-pronuncia-" + revision);
     const path = url.split("/").at(-1);
     const file = await dir.getFileHandle(path);
     await file.remove();
@@ -171,7 +172,7 @@ async function readBlob(url) {
   if (!url.match("https://huggingface.co")) return;
   try {
     const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle("piper", {
+    const dir = await root.getDirectoryHandle("piper-pronuncia-" + revision, {
       create: true
     });
     const path = url.split("/").at(-1);
@@ -400,7 +401,7 @@ predictChunk_fn = async function(text) {
       noiseW
     ])
   };
-  if (Object.keys(__privateGet(this, _modelConfig).speaker_id_map).length) {
+  if (Object.keys(__privateGet(this, _modelConfig).speaker_id_map || {}).length) {
     Object.assign(feeds, {
       sid: new (__privateGet(this, _ort)).Tensor("int64", [speakerId])
     });
@@ -477,7 +478,7 @@ async function remove(voiceId) {
 }
 async function stored() {
   const root = await navigator.storage.getDirectory();
-  const dir = await root.getDirectoryHandle("piper", {
+  const dir = await root.getDirectoryHandle("piper-pronuncia-" + revision, {
     create: true
   });
   const result = [];
@@ -492,7 +493,7 @@ async function stored() {
 async function flush() {
   try {
     const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle("piper");
+    const dir = await root.getDirectoryHandle("piper-pronuncia-" + revision);
     await dir.remove({ recursive: true });
   } catch (e) {
     console.error(e);
