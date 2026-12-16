@@ -5,7 +5,7 @@ self.onmessage=async({data})=>{
  try{
   if(!['faber','cadu'].includes(data.voz))throw Error('Voz inválida.');
   self.postMessage({etapa:'Carregando componentes de voz.'});
-  modulo ||= import('./vendor/piper/piper-pronuncia-teste.js?modelo='+(anterior?'anterior':'atual'));
+  modulo ||= import('./vendor/piper/piper-pronuncia-teste.js?v=3&modelo='+(anterior?'anterior':'atual'));
   const {predict,PATH_MAP}=await modulo;
   PATH_MAP['pt_BR-cadu-medium']='pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx';
   const inicio=performance.now();
