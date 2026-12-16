@@ -401,7 +401,7 @@ predictChunk_fn = async function(text) {
       noiseW
     ])
   };
-  if (Object.keys(__privateGet(this, _modelConfig).speaker_id_map).length) {
+  if (Object.keys(__privateGet(this, _modelConfig).speaker_id_map || {}).length) {
     Object.assign(feeds, {
       sid: new (__privateGet(this, _ort)).Tensor("int64", [speakerId])
     });
