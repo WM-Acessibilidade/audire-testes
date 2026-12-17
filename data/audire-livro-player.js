@@ -1,16 +1,23 @@
 (function(){
  'use strict';
- const scriptUrl=document.currentScript.src,core=window.AudireLivroCore,vozes={faber:'Piper — Faber',cadu:'Piper — Cadu',jeff:'Piper — Jeff',pf_dora:'Kokoro — Dora',pm_alex:'Kokoro — Alex',pm_santa:'Kokoro — Santa'};
+ const scriptUrl=document.currentScript.src,core=window.AudireLivroCore,baseVozes={faber:'Piper — Faber',cadu:'Piper — Cadu',jeff:'Piper — Jeff',pf_dora:'Kokoro — Dora (experimental)',pm_alex:'Kokoro — Alex (experimental)',pm_santa:'Kokoro — Santa (experimental)'};
  const habilitado=r=>r?.categoria==='livros-periodicos'&&!!r.repositorio_id&&r.leitura_livro?.ativa===true;
  function montar(root,r){
+  const vozes={...baseVozes},motor=window.speechSynthesis,sistemaVozes=new Map();
+  const sistema=()=>voz.startsWith('sistema:');
+  const idSistema=v=>'sistema:'+encodeURIComponent(v.voiceURI+'|'+v.name+'|'+v.lang);
+  function descobrir(){if(!motor||!window.SpeechSynthesisUtterance)return;for(const v of motor.getVoices()){if(/^pt(?:[-_]|$)/i.test(v.lang)&&v.localService===true){const id=idSistema(v);sistemaVozes.set(id,v);vozes[id]='Dispositivo — '+v.name+' ('+v.lang+')';}}}
+  descobrir();
   const livro=core.dividir(r.roteiro_texto);if(!livro.frases.length)return;
-  root.innerHTML='<p>Leitura sintetizada. Na primeira utilização, a voz será baixada para este aparelho. Use o seletor para navegar por frase, parágrafo ou capítulo.</p><audio id="livroAudio" preload="auto"></audio><div class="controles"><button type="button" id="livroPlay">Reproduzir ou pausar</button><label for="livroModo">Navegar por</label><select id="livroModo"><option value="frase">Frase</option><option value="paragrafo">Parágrafo</option><option value="capitulo">Capítulo</option></select><button type="button" id="livroAnterior">Frase anterior</button><button type="button" id="livroProximo">Próxima frase</button><button type="button" id="livroMenos">Diminuir velocidade</button><button type="button" id="livroMais">Aumentar velocidade</button><p id="livroVel">Velocidade: 1,00×</p><label for="livroVoz">Voz de leitura</label><select id="livroVoz"></select><label for="livroCapitulo">Ir para capítulo</label><select id="livroCapitulo"></select><button type="button" id="livroIr">Ir para capítulo selecionado</button><p id="livroPosicao" aria-live="off"></p><p id="livroTempo" aria-live="off"></p><button type="button" id="livroRetomar" hidden>Continuar de onde parei</button><button type="button" id="livroInicio">Voltar ao início do livro</button><label for="livroNomeMarcador">Nome do marcador (opcional)</label><input id="livroNomeMarcador" maxlength="100"><button type="button" id="livroAdicionar">Adicionar marcador</button><label for="livroMarcadores">Marcadores salvos</label><select id="livroMarcadores"></select><button type="button" id="livroAbrirMarcador">Ir para marcador</button><button type="button" id="livroExcluirMarcador">Excluir marcador</button><p>O ponto de leitura e os marcadores ficam neste navegador. Apagar os dados do navegador pode removê-los.</p><div id="livroStatus" class="status" role="status" aria-live="polite" aria-atomic="true"></div></div>';
+  root.innerHTML='<p>Leitura sintetizada. Piper e Kokoro podem baixar modelos na primeira utilização. As vozes Dispositivo são as vozes locais em português disponibilizadas por este navegador. Use o seletor para navegar por frase, parágrafo ou capítulo.</p><audio id="livroAudio" preload="auto"></audio><div class="controles"><button type="button" id="livroPlay">Reproduzir ou pausar</button><label for="livroModo">Navegar por</label><select id="livroModo"><option value="frase">Frase</option><option value="paragrafo">Parágrafo</option><option value="capitulo">Capítulo</option></select><button type="button" id="livroAnterior">Frase anterior</button><button type="button" id="livroProximo">Próxima frase</button><button type="button" id="livroMenos">Diminuir velocidade</button><button type="button" id="livroMais">Aumentar velocidade</button><p id="livroVel">Velocidade: 1,00×</p><label for="livroVoz">Voz de leitura</label><select id="livroVoz"></select><label for="livroCapitulo">Ir para capítulo</label><select id="livroCapitulo"></select><button type="button" id="livroIr">Ir para capítulo selecionado</button><p id="livroPosicao" aria-live="off"></p><p id="livroTempo" aria-live="off"></p><button type="button" id="livroRetomar" hidden>Continuar de onde parei</button><button type="button" id="livroInicio">Voltar ao início do livro</button><label for="livroNomeMarcador">Nome do marcador (opcional)</label><input id="livroNomeMarcador" maxlength="100"><button type="button" id="livroAdicionar">Adicionar marcador</button><label for="livroMarcadores">Marcadores salvos</label><select id="livroMarcadores"></select><button type="button" id="livroAbrirMarcador">Ir para marcador</button><button type="button" id="livroExcluirMarcador">Excluir marcador</button><p>O ponto de leitura e os marcadores ficam neste navegador. Apagar os dados do navegador pode removê-los.</p><div id="livroStatus" class="status" role="status" aria-live="polite" aria-atomic="true"></div></div>';
   const $=s=>document.getElementById('livro'+s),audio=$('Audio');
   const chave='audire_livro_v1:'+r.repositorio_id+':'+r.id,versao=core.assinatura(r.roteiro_texto);
   let indice=0,rate=1,voz=r.leitura_livro.voz||'faber',marcadores=[],worker=null,serial=0,geracao=0,querTocar=false,emPreparacao=false,atualUrl='',fila=Promise.resolve(),falhaStorage=false,ultimoSalvo=-1,destruido=false;
+  let falaSistema=null,sistemaPausado=false,preferenciaSistema='';
+  function cancelarSistema(){const havia=!!falaSistema;falaSistema=null;sistemaPausado=false;if(havia&&motor)motor.cancel();}
   const cache=new Map(),duracoes=new Map(),pendentes=new Map();let retomada=null,capituloExibido=-1;
   function dizer(t){$('Status').setAttribute('role','status');$('Status').setAttribute('aria-live','polite');$('Status').textContent=t;}
-  try{const preferencia=localStorage.getItem('audire_livro_voz');if(vozes[preferencia])voz=preferencia;const s=JSON.parse(localStorage.getItem(chave)||'null');if(s){if(s.versao===versao){indice=Math.max(0,Math.min(livro.frases.length-1,Number(s.indice)||0));marcadores=Array.isArray(s.marcadores)?s.marcadores.filter(m=>Number.isInteger(m.indice)&&m.indice>=0&&m.indice<livro.frases.length).slice(0,100):[];retomada=indice;}else dizer('O texto do livro mudou. A leitura começa no início e os marcadores anteriores foram descartados.');rate=Math.max(.5,Math.min(2,Number(s.rate)||1));if(vozes[s.voz])voz=s.voz;}}catch{falhaStorage=true;}
+  try{const preferencia=localStorage.getItem('audire_livro_voz');if(vozes[preferencia])voz=preferencia;else if(preferencia?.startsWith('sistema:'))preferenciaSistema=preferencia;const s=JSON.parse(localStorage.getItem(chave)||'null');if(s){if(s.versao===versao){indice=Math.max(0,Math.min(livro.frases.length-1,Number(s.indice)||0));marcadores=Array.isArray(s.marcadores)?s.marcadores.filter(m=>Number.isInteger(m.indice)&&m.indice>=0&&m.indice<livro.frases.length).slice(0,100):[];retomada=indice;}else dizer('O texto do livro mudou. A leitura começa no início e os marcadores anteriores foram descartados.');rate=Math.max(.5,Math.min(2,Number(s.rate)||1));if(vozes[s.voz])voz=s.voz;else if(s.voz?.startsWith('sistema:'))preferenciaSistema=s.voz;}}catch{falhaStorage=true;}
   if(!Object.hasOwn(vozes,voz))voz='faber';
   function salvar(){try{localStorage.setItem(chave,JSON.stringify({versao,indice,rate,voz,marcadores}));ultimoSalvo=indice;}catch{if(!falhaStorage)dizer('Não foi possível salvar a posição neste navegador.');falhaStorage=true;}}
   function atualizar(){
@@ -26,6 +33,8 @@
   function listarMarcadores(){const s=$('Marcadores');s.replaceChildren();for(const [i,m] of marcadores.entries()){const o=document.createElement('option');o.value=i;o.textContent=m.nome;s.append(o);}for(const k of ['AbrirMarcador','ExcluirMarcador'])$(k).disabled=!marcadores.length;}
   const configuracoes=document.createElement('details');configuracoes.id='livroConfiguracoes';configuracoes.innerHTML='<summary>Configurações de leitura</summary>';for(const k of ['Menos','Mais','Vel','Voz']){const el=$(k);if(k==='Voz'){const label=root.querySelector('label[for=livroVoz]');configuracoes.append(label);}configuracoes.append(el);}const painel=root.parentElement?.querySelector('.roteiro-painel');if(painel)painel.after(configuracoes);else root.after(configuracoes);
   for(const [v,n] of Object.entries(vozes)){const o=document.createElement('option');o.value=v;o.textContent=n;$('Voz').append(o);}$('Voz').value=voz;
+  function atualizarVozes(){descobrir();for(const [id,v] of sistemaVozes){if(![...$('Voz').querySelectorAll('option')].some(o=>o.value===id)){const o=document.createElement('option');o.value=id;o.textContent=vozes[id];$('Voz').append(o);}}if(!querTocar&&preferenciaSistema&&sistemaVozes.has(preferenciaSistema)){voz=preferenciaSistema;preferenciaSistema='';$('Voz').value=voz;}}
+  motor?.addEventListener('voiceschanged',atualizarVozes);atualizarVozes();
   for(const [i,c] of livro.capitulos.entries()){const o=document.createElement('option');o.value=i;o.textContent=c.titulo;$('Capitulo').append(o);}
   function iniciarWorker(){if(worker)return;worker=new Worker(new URL(voz.startsWith('p')?'audire-kokoro-worker.js?v=20261216-utf8':'audire-piper-worker.js',scriptUrl),{type:'module'});
    worker.onmessage=({data})=>{const p=pendentes.get(data.id);if(!p)return;pendentes.delete(data.id);clearTimeout(p.timer);if(data.erro)p.reject(new Error(data.erro));else p.resolve(data.buffer);};
@@ -37,23 +46,34 @@
    fila=promessa;cache.set(k,promessa);while(cache.size>6){const primeiro=cache.keys().next().value;if(primeiro===k)break;cache.delete(primeiro);}return promessa;
   }
   function antecipar(){
+   if(sistema())return;
    const limite=voz.startsWith('p')?4:1;
    for(let j=indice+1;j<Math.min(livro.frases.length,indice+1+limite);j++)sintetizar(j).catch(()=>{});
   }
   function silencioso(t){$('Status').removeAttribute('role');$('Status').setAttribute('aria-live','off');$('Status').textContent=t;}
-  function parar(){querTocar=false;geracao++;audio.pause();emPreparacao=false;salvar();atualizar();}
+  function parar(){querTocar=false;geracao++;audio.pause();if(falaSistema&&motor){motor.pause();sistemaPausado=true;}emPreparacao=false;salvar();atualizar();}
   async function tocar(automatico=false){
    if(destruido)return;querTocar=true;const turno=++geracao;atualizar();
+   if(sistema()){tocarSistema();return;}
    if(audio.src&&audio.dataset.indice===String(indice)&&audio.dataset.voz===voz&&!audio.ended){try{await audio.play();silencioso('Leitura retomada.');antecipar();}catch{parar();dizer('Use Reproduzir para iniciar a leitura.');}return;}
    emPreparacao=true;silencioso('Preparando leitura. Na primeira vez, aguarde o download da voz.');
    try{const blob=await sintetizar(indice);if(turno!==geracao||!querTocar||destruido)return;if(atualUrl)URL.revokeObjectURL(atualUrl);atualUrl=URL.createObjectURL(blob);audio.src=atualUrl;audio.dataset.indice=indice;audio.dataset.voz=voz;audio.playbackRate=rate;await audio.play();if(turno!==geracao){audio.pause();return;}emPreparacao=false;silencioso('Leitura em andamento.');antecipar();}catch(e){if(turno!==geracao)return;querTocar=false;emPreparacao=false;atualizar();dizer(e.message);}
   }
-  function ir(i){const seguir=querTocar;parar();indice=Math.max(0,Math.min(livro.frases.length-1,i));audio.removeAttribute('src');audio.load();salvar();atualizar();dizer('Posição: '+livro.frases[indice].texto);if(seguir)tocar();}
+  function ir(i){const seguir=querTocar;parar();cancelarSistema();indice=Math.max(0,Math.min(livro.frases.length-1,i));audio.removeAttribute('src');audio.load();salvar();atualizar();dizer('Posição: '+livro.frases[indice].texto);if(seguir)tocar();}
+  function tocarSistema(){
+   const v=sistemaVozes.get(voz);if(!v||!motor){querTocar=false;atualizar();dizer('Esta voz local não está disponível neste aparelho. Escolha outra voz.');return;}
+   audio.pause();if(falaSistema&&sistemaPausado){sistemaPausado=false;motor.resume();silencioso('Leitura retomada.');return;}
+   cancelarSistema();const u=new window.SpeechSynthesisUtterance(livro.frases[indice].texto.normalize('NFC'));falaSistema=u;u.voice=v;u.lang=v.lang;u.rate=rate;
+   u.onstart=()=>{if(falaSistema===u)silencioso('Leitura em andamento.');};
+   u.onend=()=>{if(falaSistema!==u)return;falaSistema=null;sistemaPausado=false;if(querTocar)audio.onended();};
+   u.onerror=e=>{if(falaSistema!==u)return;falaSistema=null;sistemaPausado=false;querTocar=false;atualizar();dizer('Falha na voz do dispositivo: '+e.error+'. Escolha outra voz ou tente novamente.');};
+   try{motor.speak(u);}catch(e){falaSistema=null;querTocar=false;atualizar();dizer('Não foi possível iniciar a voz do dispositivo.');}
+  }
   $('Play').onclick=()=>querTocar?parar():tocar();
   $('Modo').onchange=()=>{const m=$('Modo').value;$('Anterior').textContent=m==='frase'?'Frase anterior':m==='paragrafo'?'Parágrafo anterior':'Capítulo anterior';$('Proximo').textContent=m==='frase'?'Próxima frase':m==='paragrafo'?'Próximo parágrafo':'Próximo capítulo';};
   $('Anterior').onclick=()=>ir(core.destino(livro,indice,$('Modo').value,-1));$('Proximo').onclick=()=>ir(core.destino(livro,indice,$('Modo').value,1));
-  for(const [id,d] of [['Menos',-.25],['Mais',.25]])$(id).onclick=()=>{rate=Math.max(.5,Math.min(2,rate+d));audio.playbackRate=rate;salvar();atualizar();dizer($('Vel').textContent);};
-  $('Voz').onchange=()=>{const seguir=querTocar;parar();worker?.terminate();worker=null;for(const p of pendentes.values()){clearTimeout(p.timer);p.reject(new Error('Voz alterada.'));}pendentes.clear();fila=Promise.resolve();cache.clear();voz=$('Voz').value;try{localStorage.setItem('audire_livro_voz',voz);}catch{}audio.removeAttribute('src');audio.load();salvar();if(seguir)tocar();};
+  for(const [id,d] of [['Menos',-.25],['Mais',.25]])$(id).onclick=()=>{rate=Math.max(.5,Math.min(2,rate+d));audio.playbackRate=rate;if(sistema()&&falaSistema){cancelarSistema();if(querTocar)tocar();}salvar();atualizar();dizer($('Vel').textContent);};
+  $('Voz').onchange=()=>{const seguir=querTocar;parar();cancelarSistema();preferenciaSistema='';worker?.terminate();worker=null;for(const p of pendentes.values()){clearTimeout(p.timer);p.reject(new Error('Voz alterada.'));}pendentes.clear();fila=Promise.resolve();cache.clear();voz=$('Voz').value;try{localStorage.setItem('audire_livro_voz',voz);}catch{}audio.removeAttribute('src');audio.load();salvar();if(seguir)tocar();};
   $('Ir').onclick=()=>ir(livro.capitulos[Number($('Capitulo').value)].inicio);
   $('Inicio').onclick=()=>ir(0);
   $('Retomar').hidden=!(retomada>0);$('Retomar').onclick=()=>{ir(retomada);tocar();};
@@ -64,7 +84,7 @@
   audio.ontimeupdate=()=>{atualizar();if(ultimoSalvo!==indice)salvar();};
   audio.onerror=()=>{if(audio.getAttribute('src')){parar();dizer('Não foi possível reproduzir este trecho. Use Reproduzir para tentar novamente.');}};
   window.addEventListener('pageshow',()=>{destruido=false;});
-  window.addEventListener('pagehide',()=>{querTocar=false;geracao++;audio.pause();salvar();destruido=true;worker?.terminate();if(atualUrl)URL.revokeObjectURL(atualUrl);});
+  window.addEventListener('pagehide',()=>{querTocar=false;geracao++;audio.pause();cancelarSistema();salvar();destruido=true;worker?.terminate();if(atualUrl)URL.revokeObjectURL(atualUrl);});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)salvar();});
   listarMarcadores();atualizar();if(falhaStorage)dizer('O armazenamento local está indisponível; a retomada poderá não ser salva.');else if(retomada>0)dizer('Ponto de leitura recuperado. Use Reproduzir ou Continuar de onde parei.');
   return {audio,livro};
