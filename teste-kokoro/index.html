@@ -2,7 +2,7 @@
 <h1>Comparar desempenho das vozes Kokoro</h1>
 <p>Este teste gera a fala neste aparelho. Compare o mesmo texto e a mesma voz nos modelos compacto e completo. O leitor dos livros continua com sua configuração atual.</p>
 <p>O primeiro uso pode baixar cerca de 90 MB para o modelo compacto ou 325 MB para o completo, além dos componentes e da voz. O navegador tentará guardar os arquivos para reutilizá-los.</p>
-<p id="suporte">Verificando suporte a processamento paralelo.</p>
+<p><a href="/teste-kokoro-simples.html">Modo compatível com um núcleo</a></p><p id="suporte">Verificando suporte a processamento paralelo.</p>
 <label for="voz">Voz</label><select id="voz"><option value="pf_dora">Dora</option><option value="pm_alex">Alex</option><option value="pm_santa">Santa</option></select>
 <label for="texto">Texto comum às duas versões</label><textarea id="texto" maxlength="1500">A memória guarda uma coisa importante. Na minha memória, aquela história ficou muito clara. Hoje eu me lembro da família e das pessoas. A ciência ajuda a compreender o mundo.</textarea>
 <label for="threads">Processamento</label><select id="threads"><option value="1">Um núcleo</option><option value="4" id="paralelo" disabled>Até quatro núcleos, se disponíveis</option></select>
@@ -13,4 +13,4 @@
 <h2>Resultados</h2><p>O fator de geração compara o tempo de geração com a duração do áudio: abaixo de 1 acompanha a reprodução a 1× neste trecho; acima de 1 pode provocar esperas na leitura contínua. Isso não garante desempenho igual em um livro inteiro ou em velocidades maiores.</p>
 <div class="tabela"><table><caption>Medições neste aparelho, em segundos</caption><thead><tr><th scope="col">Modelo e voz</th><th scope="col">Rodada</th><th scope="col">Threads configuradas</th><th scope="col">Carregamento</th><th scope="col">Pronúncia</th><th scope="col">Geração</th><th scope="col">Total</th><th scope="col">Áudio</th><th scope="col">Fator</th></tr></thead><tbody id="resultados"></tbody></table></div>
 <p>Os tempos são medidos pelo próprio teste; nenhum texto ou resultado é enviado ao servidor de síntese. Somente os arquivos dos modelos são baixados. Cancelar encerra o processamento; não remove os arquivos já armazenados.</p>
-</main><script type="module" src="./teste.js?v=1"></script></body></html>
+</main><script type="module" src="./teste.js?v=2"></script></body></html>
