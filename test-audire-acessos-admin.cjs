@@ -16,6 +16,24 @@ const {parseHTML}=require('linkedom'),fs=require('fs'),vm=require('vm'),assert=r
  people[0].expira_em=new Date(Date.now()-1000).toISOString();await helper.carregar(p,api,base,async()=>renewed++);assert.match($('previaPessoas').textContent,/expirado/);assert.equal(renovar().disabled,false);await renovar().onclick();assert.equal(people[0].expira_em,p.expira_em);
  p.expira_em=new Date(Date.now()-1000).toISOString();await helper.carregar(p,api,base,async()=>renewed++);assert.equal(renovar().disabled,true);const expiredCalls=calls.length;await renovar().onclick();assert.equal(calls.length,expiredCalls);p.expira_em=new Date(Date.now()+86400000).toISOString();await helper.carregar(p,api,base,async()=>renewed++);
  await $('previaRenovarLink').onclick();assert.equal(renewed,1);assert.equal(calls.find(c=>c.opt?.method==='PATCH').path,base+'/link');
+
+ // O campo aceita endereços existentes, inclusive expirados, e e-mails novos.
+ people.push({id:'expired',email:'expirada@example.test',ativo:true,expira_em:new Date(Date.now()-1000).toISOString(),convidado_por:'Admin'});
+ people.push({id:'revoked',email:'revogada@example.test',ativo:false,expira_em:p.expira_em,convidado_por:'Admin'});
+ people.push({id:'duplicate',email:'PESSOA@example.test',ativo:true,expira_em:p.expira_em,convidado_por:'Admin'});
+ await helper.carregar(p,api,base,async()=>{});
+ const field=$('previaAcessoEmail'),options=$('previaEmailsOpcoes');
+ const key=k=>{const e=new window.Event('keydown',{cancelable:true});Object.defineProperty(e,'key',{value:k});field.dispatchEvent(e);return e;};
+ const beforeSelection=calls.filter(c=>c.opt?.method==='POST').length;
+ field.value='';key('ArrowDown');assert.equal(field.getAttribute('aria-expanded'),'true');assert.equal(options.children.length,3);assert.ok(field.getAttribute('aria-activedescendant'));key('Enter');assert.equal(field.value,'expirada@example.test');assert.equal(field.getAttribute('aria-expanded'),'false');assert.equal(calls.filter(c=>c.opt?.method==='POST').length,beforeSelection);
+ field.value='revog';field.dispatchEvent(new window.Event('input'));assert.equal(options.children.length,1);options.firstElementChild.click();assert.equal(field.value,'revogada@example.test');
+ field.value='nova@example.test';field.dispatchEvent(new window.Event('input'));assert.equal(field.getAttribute('aria-expanded'),'false');assert.equal(field.value,'nova@example.test');
+ key('ArrowUp');assert.equal(field.getAttribute('aria-expanded'),'true');key('Escape');assert.equal(field.getAttribute('aria-expanded'),'false');assert.equal(field.value,'nova@example.test');
+ $('previaEmailsMostrar').click();assert.equal(options.children.length,3);key('Tab');assert.equal(field.getAttribute('aria-expanded'),'false');
+ await helper.carregar({...p,id:'outro'},async()=>({acessos:[]}),base,async()=>{});assert.equal(field.value,'');assert.equal(options.children.length,0);assert.equal($('previaEmailsMostrar').disabled,true);
+ await helper.carregar(p,api,base,async()=>{});
+ console.log('Combobox: setas, Enter, Escape, Tab, seleção por clique, e-mail novo, expirados/revogados, deduplicação, sem envio automático e isolamento por link: OK.');
+
  p.ativo=false;await helper.carregar(p,api,base,async()=>{});assert.equal($('previaAutorizarEmail').disabled,true);assert.equal($('previaRenovarLink').disabled,true);assert.equal(renovar().disabled,true);
  console.log('Administração: renovação por pessoa com prazo selecionado, sem redigitar e sem convite, reautorização explícita, acesso expirado e bloqueio em links expirados/revogados: OK.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
