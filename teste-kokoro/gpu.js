@@ -1,0 +1,15 @@
+const $=id=>document.getElementById(id);let worker=null,timer=null,turno=0,url='',pronto=false;
+function encerrar(){clearTimeout(timer);turno++;worker?.terminate();worker=null;$('compacto').disabled=false;$('completo').disabled=false;$('cancelar').disabled=true;}
+$('cancelar').onclick=()=>{encerrar();$('status').textContent='Teste cancelado.';};
+pronto=true;
+$('status').textContent='Escolha CPU ou GPU para iniciar a comparação.';
+for(const modelo of ['compacto','completo'])$(modelo).onclick=()=>{
+ if(!pronto)return;const texto=$('texto').value.trim();if(!texto){$('erro').textContent='Informe um texto para comparar.';return;}encerrar();$('audio').pause();$('audio').removeAttribute('src');$('audio').load();if(url)URL.revokeObjectURL(url);url='';$('erro').textContent='';const atual=turno,voz=$('voz').value,threads='1';let rodada=1;
+ $('compacto').disabled=true;$('completo').disabled=true;$('cancelar').disabled=false;
+ try{worker=new Worker(new URL('/data/audire-kokoro-gpu-worker.js?v=1&motor='+(modelo==='completo'?'webgpu':'wasm'),location.href),{type:'module'});}catch(e){encerrar();$('erro').textContent='Falha ao iniciar o componente de voz: '+e.message;return;}
+ const enviar=()=>{$('status').textContent='Preparando '+(modelo==='compacto'?'CPU':'GPU')+', rodada '+rodada+' de 3. Na primeira rodada pode ser necessário baixar e carregar o modelo.';clearTimeout(timer);timer=setTimeout(()=>{if(atual!==turno)return;encerrar();$('erro').textContent='O teste excedeu cinco minutos nesta rodada. Nenhum resultado foi presumido.';},300000);worker.postMessage({id:rodada,texto,voz});};
+ worker.onmessage=({data})=>{if(atual!==turno)return;if(data.erro){$('erro').textContent=data.erro;encerrar();return;}if(data.status){$('status').textContent=data.status;return;}const m=data.medidas;const tr=document.createElement('tr');const valores=[m.motor+' / '+voz,rodada===1?'1 — carregamento':' '+rodada+' — sessão carregada',(modelo==='compacto'?'CPU':m.gpuConfirmada?m.operacoesGPU+' operações GPU registradas':'WebGPU solicitado; atividade não confirmada'),...['carregamentoMs','fonemasMs','inferenciaMs','totalMs'].map(k=>(m[k]/1000).toFixed(2)),m.audioSegundos.toFixed(2),m.rtf.toFixed(2)];for(const valor of valores){const td=document.createElement('td');td.textContent=String(valor).replace(/(\d)\.(\d)/,'$1,$2');tr.append(td);}$('resultados').append(tr);if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([data.buffer],{type:'audio/wav'}));$('audio').src=url;if(rodada<3){rodada++;enviar();}else{encerrar();$('status').textContent='Teste '+(modelo==='compacto'?'CPU':'GPU')+' concluído. '+(modelo==='completo'?(m.gpuConfirmada?'Foram registradas operações na GPU. ':'A atividade da GPU não foi confirmada. '):'')+'Use os controles para ouvir o áudio e confira os resultados na tabela.';}};
+ worker.onerror=event=>{if(atual!==turno)return;encerrar();$('erro').textContent='Falha ao carregar o componente de voz. '+(event.message||'O navegador não informou o motivo.')+' Nenhum resultado de aceleração foi presumido.';};enviar();
+};
+window.addEventListener('pagehide',()=>{encerrar();if(url)URL.revokeObjectURL(url);});
+
