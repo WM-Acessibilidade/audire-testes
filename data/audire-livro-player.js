@@ -1,7 +1,7 @@
 (function(){
  'use strict';
  const scriptUrl=document.currentScript.src,core=window.AudireLivroCore,baseVozes={faber:'Piper — Faber',cadu:'Piper — Cadu',jeff:'Piper — Jeff',pf_dora:'Kokoro — Dora (experimental)',pm_alex:'Kokoro — Alex (experimental)',pm_santa:'Kokoro — Santa (experimental)'};
- const habilitado=r=>r?.categoria==='livros-periodicos'&&!!r.repositorio_id&&r.leitura_livro?.ativa===true;
+ const habilitado=r=>r?.reprodutor_config?.tipo==='sintese';
  function montar(root,r){
   const vozes={...baseVozes},motor=window.speechSynthesis,sistemaVozes=new Map();
   const sistema=()=>voz.startsWith('sistema:');
@@ -11,8 +11,8 @@
   const livro=core.dividir(r.roteiro_texto);if(!livro.frases.length)return;
   root.innerHTML='<p>Leitura sintetizada. Piper e Kokoro podem baixar modelos na primeira utilização. As vozes Dispositivo são as vozes locais em português disponibilizadas por este navegador. Use o seletor para navegar por frase, parágrafo ou capítulo.</p><audio id="livroAudio" preload="auto"></audio><div class="controles"><button type="button" id="livroPlay">Reproduzir ou pausar</button><label for="livroModo">Navegar por</label><select id="livroModo"><option value="frase">Frase</option><option value="paragrafo">Parágrafo</option><option value="capitulo">Capítulo</option></select><button type="button" id="livroAnterior">Frase anterior</button><button type="button" id="livroProximo">Próxima frase</button><button type="button" id="livroMenos">Diminuir velocidade</button><button type="button" id="livroMais">Aumentar velocidade</button><p id="livroVel">Velocidade: 1,00×</p><label for="livroVoz">Voz de leitura</label><select id="livroVoz"></select><label for="livroCapitulo">Ir para capítulo</label><select id="livroCapitulo"></select><button type="button" id="livroIr">Ir para capítulo selecionado</button><p id="livroPosicao" aria-live="off"></p><p id="livroTempo" aria-live="off"></p><button type="button" id="livroRetomar" hidden>Continuar de onde parei</button><button type="button" id="livroInicio">Voltar ao início do livro</button><label for="livroNomeMarcador">Nome do marcador (opcional)</label><input id="livroNomeMarcador" maxlength="100"><button type="button" id="livroAdicionar">Adicionar marcador</button><label for="livroMarcadores">Marcadores salvos</label><select id="livroMarcadores"></select><button type="button" id="livroAbrirMarcador">Ir para marcador</button><button type="button" id="livroExcluirMarcador">Excluir marcador</button><p>O ponto de leitura e os marcadores ficam neste navegador. Apagar os dados do navegador pode removê-los.</p><div id="livroStatus" class="status" role="status" aria-live="polite" aria-atomic="true"></div></div>';
   const $=s=>document.getElementById('livro'+s),audio=$('Audio');
-  const chave='audire_livro_v1:'+r.repositorio_id+':'+r.id,versao=core.assinatura(r.roteiro_texto);
-  let indice=0,rate=1,voz=r.leitura_livro.voz||'faber',marcadores=[],worker=null,serial=0,geracao=0,querTocar=false,emPreparacao=false,atualUrl='',fila=Promise.resolve(),falhaStorage=false,ultimoSalvo=-1,destruido=false;
+  const chave='audire_livro_v1:'+(r.repositorio_id||'avulso')+':'+r.id,versao=core.assinatura(r.roteiro_texto);
+  let indice=0,rate=1,voz=r.reprodutor_config?.voz||'faber',marcadores=[],worker=null,serial=0,geracao=0,querTocar=false,emPreparacao=false,atualUrl='',fila=Promise.resolve(),falhaStorage=false,ultimoSalvo=-1,destruido=false;
   let falaSistema=null,sistemaPausado=false,preferenciaSistema='';
   function cancelarSistema(){const havia=!!falaSistema;falaSistema=null;sistemaPausado=false;if(havia&&motor)motor.cancel();}
   const cache=new Map(),duracoes=new Map(),pendentes=new Map();let retomada=null,capituloExibido=-1;

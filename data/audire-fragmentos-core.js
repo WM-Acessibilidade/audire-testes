@@ -3,7 +3,7 @@
  const MAX_BYTES=256*1024*1024,tipos=['audiodescricao','historia'];
  function validar(c={},duracao){
   if(!c||typeof c!=='object'||Array.isArray(c))throw new Error('Configuração de reprodutor inválida.');
-  const tipo=c.tipo||'padrao';if(!['padrao','fragmentos'].includes(tipo))throw new Error('Escolha um reprodutor válido.');
+  const tipo=c.tipo||'padrao';if(!['padrao','fragmentos','sintese'].includes(tipo))throw new Error('Escolha um reprodutor válido.');
   const d=Number(duracao??c.duracao??0);if(!Number.isFinite(d)||d<0)throw new Error('Duração inválida.');
   const lista=c.fragmentos??[];if(!Array.isArray(lista)||lista.length>2000)throw new Error('Use até 2.000 fragmentos.');
   const ids=new Set(),fragmentos=lista.map((f,i)=>{if(!f||typeof f!=='object')throw new Error('Fragmento inválido.');
@@ -13,7 +13,7 @@
    return{id,tipo:f.tipo,nome:String(f.nome||'Fragmento '+(i+1)).slice(0,160),inicio:a,fim:Math.min(b,d)};
   }).sort((a,b)=>a.inicio-b.inicio);
   for(let i=1;i<fragmentos.length;i++)if(fragmentos[i].inicio<fragmentos[i-1].fim-1e-7)throw new Error('Os fragmentos não podem se sobrepor.');
-  return{versao:1,tipo,duracao:d,audio_url:String(c.audio_url||'').slice(0,3000),fragmentos};
+  return{versao:1,tipo,...(tipo==='sintese'?{voz:['faber','cadu','jeff','pf_dora','pm_alex','pm_santa'].includes(c.voz)?c.voz:'faber'}:{}),duracao:d,audio_url:String(c.audio_url||'').slice(0,3000),fragmentos};
  }
  function intervalos(c,modo){return modo==='completo'?[{inicio:0,fim:c.duracao}]:c.fragmentos.filter(f=>f.tipo===modo);}
  function total(c,modo){return intervalos(c,modo).reduce((s,f)=>s+f.fim-f.inicio,0);}
