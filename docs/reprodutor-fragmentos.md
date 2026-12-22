@@ -12,7 +12,8 @@ Para o novo reprodutor:
 6. A remoção a partir do cursor só é permitida para silêncio praticamente digital em todos os canais. Sinais baixos também bloqueiam a remoção: o detector prefere recusar uma pausa duvidosa a cortar sons.
 7. A normalização individual aplica ganho constante com referência RMS de -20 dBFS, teto de pico -1 dBFS e aumento máximo de 12 dB. Não é medição LUFS. Mantém canais, silêncio, duração e demais fragmentos.
 8. Use **Desfazer última edição de fragmentos** para revisar os ajustes.
-9. **Salvar configuração do reprodutor** publica a escolha e as marcações. Se o áudio foi editado, áudio e marcações são enviados juntos e gravados na mesma atualização do roteiro.
+9. Em rascunhos, é possível salvar a escolha do novo reprodutor antes de marcar os fragmentos, para continuar depois. Para ativar os modos filtrados, classifique os trechos.
+10. **Salvar configuração do reprodutor** publica a escolha e as marcações. Se o áudio foi editado, áudio e marcações são enviados juntos e gravados na mesma atualização do roteiro.
 
 O ouvinte escolhe **Áudio completo**, **Somente audiodescrição** ou **Somente história**. Os controles de reprodução, velocidade e saltos de dez segundos continuam disponíveis. Nos modos filtrados, a duração e os saltos usam apenas o conteúdo selecionado. Intervalos não classificados entram apenas no áudio completo; o editor informa quanto tempo falta classificar.
 
