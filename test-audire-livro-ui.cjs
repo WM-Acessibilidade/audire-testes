@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),{parseHTML}=require('linkedom');
-test('player: leitura, pausa, saltos, configuração recolhida, seis vozes e marcadores',async()=>{
+test('player: leitura, pausa, saltos, configuração recolhida, vozes Piper e Supertonic e marcadores',async()=>{
  const {window}=parseHTML('<html><body><div id="conteudo"><div id="player"></div><section class="roteiro-painel">Texto do livro</section></div></body></html>'),document=window.document;
  Object.defineProperty(document,'currentScript',{value:{src:'https://testes.audire.pro/data/audire-livro-player.js'}});
  const select=Object.getPrototypeOf(document.createElement('select'));Object.defineProperty(select,'value',{configurable:true,get(){return this._v??this.querySelector('option')?.getAttribute('value')??'';},set(v){this._v=String(v);}});
@@ -9,9 +9,9 @@ test('player: leitura, pausa, saltos, configuração recolhida, seis vozes e mar
  const r={id:'livro',repositorio_id:'repo',categoria:'livros-periodicos',reprodutor_config:{tipo:'sintese',voz:'faber'},roteiro_texto:'# Um\nPrimeira frase. Segunda frase.\nOutro parágrafo.\n# Dois\nÚltima frase.'};
  assert(c.window.AudireLivroPlayer.habilitado(r));assert(c.window.AudireLivroPlayer.habilitado({...r,categoria:'outros',repositorio_id:null}));assert(!c.window.AudireLivroPlayer.habilitado({...r,reprodutor_config:{tipo:'padrao'},leitura_livro:{ativa:true}}));assert(!c.window.AudireLivroPlayer.habilitado({...r,reprodutor_config:{tipo:'fragmentos'}}));
  c.window.AudireLivroPlayer.montar(document.getElementById('player'),r);const $=s=>document.getElementById('livro'+s);
- assert.equal($('Configuracoes').hasAttribute('open'),false);assert.equal($('Configuracoes').previousElementSibling.className,'roteiro-painel');assert.equal($('Voz').querySelectorAll('option').length,6);assert(!$('Voz').querySelector('option[value=edresson]'));
+ assert.equal($('Configuracoes').hasAttribute('open'),false);assert.equal($('Configuracoes').previousElementSibling.className,'roteiro-painel');assert.equal($('Voz').querySelectorAll('option').length,13);assert(!$('Voz').querySelector('option[value=edresson]'));
  await $('Play').onclick();assert.equal($('Audio').paused,false);$('Play').onclick();assert.equal($('Audio').paused,true);assert.equal($('Play').textContent,'Reproduzir ou pausar');
  $('Modo').value='capitulo';$('Modo').onchange();$('Proximo').onclick();assert.match($('Posicao').textContent,/Dois/);$('Adicionar').onclick();assert.equal($('Marcadores').children.length,1);$('Inicio').onclick();assert.match($('Posicao').textContent,/Um/);$('AbrirMarcador').onclick();assert.match($('Posicao').textContent,/Dois/);
- $('Voz').value='pf_dora';$('Voz').onchange();const antes=postagens;await $('Play').onclick();assert(postagensAoTocar-antes>1,'Kokoro prepara a reserva antes de iniciar');assert(workers.at(-1).includes('audire-kokoro-worker.js?v=20261216-utf8'));assert.equal(armazenamento.get('audire_livro_voz'),'pf_dora');$('Play').onclick();
+ $('Voz').value='st_F1';$('Voz').onchange();const antes=postagens;await $('Play').onclick();assert.equal(postagensAoTocar-antes,1,'Supertonic começa após preparar a primeira frase');assert(workers.at(-1).includes('audire-supertonic-worker.js?v=1'));assert.equal(armazenamento.get('audire_livro_voz'),'st_F1');$('Play').onclick();
  assert.equal($('Tempo').getAttribute('aria-live'),'off');
 });
