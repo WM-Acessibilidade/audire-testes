@@ -36,7 +36,7 @@
   function atualizarVozes(){descobrir();for(const [id,v] of sistemaVozes){if(![...$('Voz').querySelectorAll('option')].some(o=>o.value===id)){const o=document.createElement('option');o.value=id;o.textContent=vozes[id];$('Voz').append(o);}}if(!querTocar&&preferenciaSistema&&sistemaVozes.has(preferenciaSistema)){voz=preferenciaSistema;preferenciaSistema='';$('Voz').value=voz;}}
   motor?.addEventListener('voiceschanged',atualizarVozes);atualizarVozes();
   for(const [i,c] of livro.capitulos.entries()){const o=document.createElement('option');o.value=i;o.textContent=c.titulo;$('Capitulo').append(o);}
-  function iniciarWorker(){if(worker)return;worker=new Worker(new URL(voz.startsWith('st_')?'audire-supertonic-worker.js?v=1':'audire-piper-worker.js',scriptUrl),{type:'module'});
+  function iniciarWorker(){if(worker)return;worker=new Worker(new URL(voz.startsWith('st_')?'audire-supertonic-worker.js?v=2-longas':'audire-piper-worker.js',scriptUrl),{type:'module'});
    worker.onmessage=({data})=>{const p=pendentes.get(data.id);if(!p)return;pendentes.delete(data.id);clearTimeout(p.timer);if(data.erro)p.reject(new Error(data.erro));else p.resolve(data.buffer);};
    worker.onerror=()=>{for(const p of pendentes.values()){clearTimeout(p.timer);p.reject(new Error('Não foi possível carregar a síntese neste navegador.'));}pendentes.clear();worker?.terminate();worker=null;};
   }
