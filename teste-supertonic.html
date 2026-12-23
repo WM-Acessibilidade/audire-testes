@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Supertonic — teste de leitura contínua</title>
+<style>body{font:1.1rem system-ui;line-height:1.6;max-width:55rem;margin:auto;padding:1rem;color:#18202a;background:#fff}label,select,textarea,button,audio{display:block;margin:.6rem 0}button,select,textarea{font:inherit;padding:.6rem}textarea{box-sizing:border-box;width:100%;min-height:16rem}audio{width:100%}:focus-visible{outline:3px solid #155ab6;outline-offset:3px}table{border-collapse:collapse}th,td{border:1px solid #555;padding:.5rem;text-align:left}.tabela{overflow:auto}</style></head>
+<body><main><h1>Supertonic: teste de leitura contínua</h1>
+<p>Comparação experimental no ambiente de testes do Audire. Supertonic 2, português, processamento local por CPU com um núcleo. Este teste não altera o leitor dos livros.</p>
+<p>O primeiro uso baixa quatro modelos e uma voz, somando centenas de megabytes. Prefira Wi-Fi. Seu texto é processado neste aparelho; não é enviado para síntese em um servidor. O navegador pode reutilizar os arquivos em testes posteriores.</p>
+<label for="voz">Voz</label><select id="voz"><option value="F1">Feminina 1</option><option value="F2">Feminina 2</option><option value="F3">Feminina 3</option><option value="F4">Feminina 4</option><option value="F5">Feminina 5</option><option value="M1">Masculina 1</option><option value="M2">Masculina 2</option><option value="M3">Masculina 3</option><option value="M4">Masculina 4</option><option value="M5">Masculina 5</option></select>
+<label for="passos">Preparação da voz</label><select id="passos"><option value="2">Rápida — 2 etapas</option><option value="5">Mais etapas — 5 etapas, pode demorar mais</option></select>
+<label for="texto">Texto em português, editável, até 6.000 caracteres</label><textarea id="texto" maxlength="6000">Naquela manhã, Clara decidiu caminhar pelo bairro antes de começar o trabalho. As ruas ainda estavam tranquilas, e uma brisa fresca atravessava a praça. Perto da padaria, ela ouviu alguém chamar seu nome e reconheceu a voz de um antigo amigo.
+
+Os dois não se encontravam havia muitos anos. Conversaram sobre a escola, as mudanças na cidade e os caminhos diferentes que cada um tinha escolhido. Algumas lembranças surgiram com clareza; outras precisaram ser reconstruídas com perguntas, risadas e pequenas correções.
+
+O amigo contou que estava organizando uma biblioteca comunitária. Havia livros de história, romances, poesia e obras para crianças. A ideia era permitir que cada morador encontrasse um lugar para ler, conversar e descobrir assuntos que ainda não conhecia.
+
+Clara perguntou como as pessoas com deficiência poderiam participar das atividades. Ele explicou que ainda havia muito a fazer. Os corredores precisavam ficar livres, os avisos deveriam ser acessíveis e os encontros tinham de acolher diferentes formas de comunicação.
+
+Ela sugeriu incluir livros em braille, publicações digitais acessíveis e gravações com boa qualidade de voz. Também lembrou que oferecer um arquivo não bastava: era necessário permitir a navegação por capítulos e parágrafos, além de respeitar o ritmo de cada leitor.
+
+Enquanto conversavam, o movimento da praça aumentou. Uma criança procurava a bola perto do banco, um vendedor arrumava as frutas e duas vizinhas discutiam a previsão do tempo. A cidade parecia contar muitas histórias ao mesmo tempo, cada uma com sua própria cadência.
+
+Clara aceitou conhecer o espaço naquela tarde. Antes de se despedir, anotou o endereço e combinou de levar algumas sugestões. Não queria decidir tudo sozinha. Para ela, qualquer projeto de inclusão precisava ouvir as pessoas que realmente utilizariam o serviço.
+
+Mais tarde, a equipe se reuniu ao redor de uma mesa. Cada participante apresentou uma dificuldade e uma proposta. Em vez de prometer resolver tudo imediatamente, o grupo escolheu três melhorias possíveis e definiu como verificar se elas faziam diferença.
+
+A primeira seria organizar os caminhos entre as estantes. A segunda, revisar os materiais de divulgação. A terceira consistia em testar a leitura de um texto longo, observando a clareza da pronúncia, a continuidade da fala e a facilidade dos controles.
+
+Durante a experiência, perceberam que uma voz agradável precisava também acompanhar a leitura sem interrupções inesperadas. Um trecho muito curto não mostrava tudo. Era importante ouvir vários parágrafos e observar se o desempenho permanecia estável com o passar do tempo.
+
+Ao final do encontro, ninguém considerou o trabalho encerrado. Havia resultados para comparar e decisões que dependeriam de novos testes. Mesmo assim, o grupo saiu com uma tarefa concreta e uma forma de avaliar o progresso, sem confundir expectativa com resultado.
+
+Clara voltou para casa pensando naquela conversa inesperada. A biblioteca ainda era pequena, mas poderia crescer com a participação dos moradores. Mais do que reunir livros, o projeto buscava abrir caminhos para que cada pessoa pudesse escolher suas próprias leituras.</textarea>
+<button id="iniciar" type="button">Iniciar leitura de teste</button><button id="parar" type="button" disabled>Parar teste</button>
+<p id="status" role="status" aria-live="polite">Pronto para iniciar. O áudio começará assim que o primeiro trecho estiver preparado.</p><p id="erro" role="alert"></p>
+<h2>Resultado</h2><p id="resumo">Ainda não há medições.</p>
+<p>O teste prepara novos trechos enquanto reproduz os anteriores, com reserva limitada a quatro trechos. As interrupções medidas são faltas de áudio pronto após a leitura começar; pausas naturais da voz não são contadas. A velocidade é 1×. Um fator de geração menor que 1 indica geração mais rápida que a fala naquele trecho, sem garantir o resultado no livro inteiro.</p>
+<div class="tabela"><table><caption>Tempos de cada trecho, sem incluir o carregamento inicial</caption><thead><tr><th scope="col">Trecho</th><th scope="col">Geração em segundos</th><th scope="col">Áudio em segundos</th><th scope="col">Fator de geração</th></tr></thead><tbody id="resultados"></tbody></table></div>
+<h2>Ouvir novamente após concluir</h2><p>A gravação abaixo só fica disponível ao terminar. Ela reúne os trechos e não reproduz as esperas de processamento do teste ao vivo.</p><audio id="audio" controls preload="none" aria-label="Gravação completa após o teste"></audio>
+<p>Teste experimental baseado no <a href="https://huggingface.co/Supertone/supertonic-2">Supertonic 2</a>. A qualidade do português brasileiro precisa ser avaliada por escuta. O projeto aberto foi arquivado e não recebe suporte oficial. <a href="/teste-supertonic/LICENSE.txt">Licença do código de referência</a>.</p>
+</main><script type="module" src="/teste-supertonic/main.js?v=1"></script></body></html>
