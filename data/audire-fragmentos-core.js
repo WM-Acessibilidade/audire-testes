@@ -4,6 +4,7 @@
  function validar(c={},duracao){
   if(!c||typeof c!=='object'||Array.isArray(c))throw new Error('Configuração de reprodutor inválida.');
   const tipo=c.tipo||'padrao';if(!['padrao','fragmentos','sintese'].includes(tipo))throw new Error('Escolha um reprodutor válido.');
+  if(c.texto_sintese!=null&&(typeof c.texto_sintese!=='string'||c.texto_sintese.length>500000))throw new Error('O texto para síntese deve ter até 500.000 caracteres.');
   const d=Number(duracao??c.duracao??0);if(!Number.isFinite(d)||d<0)throw new Error('Duração inválida.');
   const lista=c.fragmentos??[];if(!Array.isArray(lista)||lista.length>2000)throw new Error('Use até 2.000 fragmentos.');
   const ids=new Set(),fragmentos=lista.map((f,i)=>{if(!f||typeof f!=='object')throw new Error('Fragmento inválido.');
@@ -13,7 +14,7 @@
    return{id,tipo:f.tipo,nome:String(f.nome||'Fragmento '+(i+1)).slice(0,160),inicio:a,fim:Math.min(b,d)};
   }).sort((a,b)=>a.inicio-b.inicio);
   for(let i=1;i<fragmentos.length;i++)if(fragmentos[i].inicio<fragmentos[i-1].fim-1e-7)throw new Error('Os fragmentos não podem se sobrepor.');
-  return{versao:1,tipo,...(tipo==='sintese'?{voz:['faber','cadu','jeff','pf_dora','pm_alex','pm_santa'].includes(c.voz)?c.voz:'faber'}:{}),duracao:d,audio_url:String(c.audio_url||'').slice(0,3000),fragmentos};
+  return{versao:1,tipo,...(c.texto_sintese?.trim()?{texto_sintese:c.texto_sintese}:{}),...(tipo==='sintese'?{voz:(/^st_[FM][1-5]$/.test(c.voz)||['faber','cadu','jeff','pf_dora','pm_alex','pm_santa'].includes(c.voz))?c.voz:'faber'}:{}),duracao:d,audio_url:String(c.audio_url||'').slice(0,3000),fragmentos};
  }
  function intervalos(c,modo){return modo==='completo'?[{inicio:0,fim:c.duracao}]:c.fragmentos.filter(f=>f.tipo===modo);}
  function total(c,modo){return intervalos(c,modo).reduce((s,f)=>s+f.fim-f.inicio,0);}
@@ -55,3 +56,4 @@
  function pacote(wav,config){const parts=pacotePartes(wav,config),out=new Uint8Array(parts[0].length+parts[1].length);out.set(parts[0]);out.set(parts[1],parts[0].length);return out.buffer;}
  return{MAX_BYTES,validar,intervalos,total,original,virtual,audioValido,inserir,remover,normalizar,juntar,wav16,pacotePartes,pacote};
 });
+
