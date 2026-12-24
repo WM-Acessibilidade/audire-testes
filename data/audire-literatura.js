@@ -3,6 +3,8 @@
   // Catálogo inicial do Audire, inspirado nos agrupamentos literários do Thema.
   // IDs próprios e estáveis: a lista pode crescer sem alterar registros existentes.
   const lista=[
+    // Agrupamento simplificado do ramo YF do Thema; rótulos próprios do Audire.
+    ["infantil-juvenil","Literatura infantil e juvenil",[["ficcao","Ficção infantil e juvenil"],["classica","Ficção clássica"],["aventura","Ação e aventura"],["fantasia","Fantasia"],["ficcao-cientifica","Ficção científica"],["policial","Crime e mistério"],["terror","Terror e histórias de fantasmas"],["tradicionais","Contos tradicionais, mitos e lendas"],["religiosa","Histórias religiosas e espirituais"],["relacionamentos","Histórias de relacionamentos"],["familia","Histórias de família e do lar"],["natureza-animais","Histórias de natureza e animais"],["escola","Histórias escolares"],["versos","Histórias em versos"],["reais","Histórias reais narradas como ficção"]]],
     ['ficcao-literaria','Ficção literária',[['classica','Ficção clássica'],['contemporanea','Ficção contemporânea'],['psicologica','Ficção psicológica'],['contos','Contos'],['cronicas','Crônicas']]],
     ['aventura','Aventura',[['maritima','Aventura marítima'],['exploracao','Exploração e viagens'],['sobrevivencia','Sobrevivência'],['capa-espada','Capa e espada']]],
     ['fantasia','Fantasia',[['epica','Fantasia épica'],['urbana','Fantasia urbana'],['sombria','Fantasia sombria'],['contos-fadas','Contos de fadas'],['realismo-magico','Realismo mágico']]],
